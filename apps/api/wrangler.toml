@@ -4,11 +4,11 @@ compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
-# 定时任务（src/index.ts 的 scheduled 按 cron 区分）：
-#   "0 15 * * *"  每日自动快照（UTC 15:00 = 日本时间 0:00）
-#   "17 * * * *"  每小时：刷新股票/基金行情、重算持仓资产价值、记录当天资产（首页资产走势）
+# 定时任务只用一个 cron（Workers 免费版每个账号最多 5 个 cron）。src/index.ts 的 scheduled 按时间区分：
+#   每小时整点：刷新股票/基金行情、重算持仓资产价值、记录当天资产（首页资产走势）
+#   UTC 15:00（日本时间 0:00）那一次：额外做每日自动快照
 [triggers]
-crons = ["0 15 * * *", "0 * * * *"]  # 每日快照 0:00 JST；资产每小时整点统一更新（全部行情同一时刻刷新）
+crons = ["0 * * * *"]
 
 # ============================================================
 # 前端静态资源（Workers Static Assets）
