@@ -25,8 +25,9 @@ import { otherAssetRoutes } from './routes/other-assets';
 import { holdingRoutes } from './routes/holdings';
 import { refreshHoldings, recordAssetHistory } from './lib/quotes';
 
-// 与 wrangler.toml [triggers] crons 对应
-const DAILY_SNAPSHOT_CRON = '0 15 * * *';
+// 只用一个 cron（wrangler.toml：每小时整点）。Workers 免费版每个账号最多 5 个 cron，所以不再单独配每日快照的 cron，
+// 而是在 UTC 15:00（日本时间 0:00）那一次额外做每日快照。
+const DAILY_SNAPSHOT_HOUR_UTC = 15;
 import { adminRoutes } from './routes/admin';
 // v1.0 新增
 import { authRoutes } from './routes/auth';
@@ -186,9 +187,8 @@ async function runDailySnapshot(env: Env): Promise<void> {
 export default {
   fetch: app.fetch,
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    if (event.cron === DAILY_SNAPSHOT_CRON) {
+    if (new Date(event.scheduledTime).getUTCHours() === DAILY_SNAPSHOT_HOUR_UTC) {
       ctx.waitUntil(runDailySnapshot(env));
-      return;
     }
     // 每小时整点统一更新：全部行情一起刷新 → 重算持仓资产价值 → 记录今天的资产（首页资产走势）
     // 所有资产同一时刻更新，时间点一致，不再按「过期时间」各自错开
